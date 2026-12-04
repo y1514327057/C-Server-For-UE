@@ -19,7 +19,9 @@ project(YtsCServer
 )
 
 # CMake 内置模块
+# 生成跨平台安装目录变量
 include(GNUInstallDirs)
+# 提供生成 CMake 包配置文件
 include(CMakePackageConfigHelpers)
 
 # 构建选项
@@ -77,6 +79,7 @@ endif()
 
 
 # 导出 CMake Targets 配置
+# 生成可被外部 find_package 引入的 targets 导出脚本，并为导出的目标加上 YtsCServer:: 命名空间前缀
 install(EXPORT YtsCServerTargets
     FILE YtsCServerTargets.cmake
     NAMESPACE YtsCServer::
