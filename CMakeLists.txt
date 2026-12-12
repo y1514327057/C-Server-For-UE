@@ -6,6 +6,8 @@ set(CMAKE_C_COMPILER "/usr/bin/gcc"
 
 set(CMAKE_CXX_COMPILER "/usr/bin/g++"
     CACHE FILEPATH "C++ Compiler" FORCE)
+# 编辑器直接读取 CMake 生成的编译参数，而不是手动维护配置。
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # C++ 标准
 set(CMAKE_CXX_STANDARD 20)

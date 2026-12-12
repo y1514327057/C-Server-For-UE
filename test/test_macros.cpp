@@ -151,7 +151,7 @@ void test_assert_macros()
 
 int main()
 {
-#ifdef PANS_DEBUG
+#ifdef YTS_DEBUG
     std::cout << "This program is compiled in debug mode. "
               << "Assert will terminate the program on failure."
               << std::endl;
