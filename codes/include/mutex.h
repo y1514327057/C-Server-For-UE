@@ -19,13 +19,12 @@
 // x86	_mm_pause()	告诉处理器当前处于自旋等待
 // ARM	yield	提示处理器当前线程暂时让出执行机会
 
-
-//x86 和 ARM 都是 CPU 指令集架构（Instruction Set Architecture，ISA
-//对比	x86 / x86-64	ARM / AArch64
-// 主要架构	Intel、AMD 处理器	ARM 架构处理器
-// 指令风格	CISC	RISC
-// 常见设备	PC、服务器	手机、嵌入式、部分服务器
-// 自旋提示指令	PAUSE	YIELD
+// x86 和 ARM 都是 CPU 指令集架构（Instruction Set Architecture，ISA
+// 对比	x86 / x86-64	ARM / AArch64
+//  主要架构	Intel、AMD 处理器	ARM 架构处理器
+//  指令风格	CISC	RISC
+//  常见设备	PC、服务器	手机、嵌入式、部分服务器
+//  自旋提示指令	PAUSE	YIELD
 
 // 这里的 CISC 和 RISC 是指令集设计风格：
 // - CISC：复杂指令集计算机。
@@ -39,7 +38,7 @@ inline void cpu_relax() noexcept
 #endif
 }
 
-namespace yts
+namespace codes
 {
 
 #if defined(__linux__) && defined(__GLIBC__)
@@ -90,12 +89,12 @@ namespace yts
         Spinlock &operator=(const Spinlock &) = delete;
 
         void lock() noexcept
-        {   
-            //为什么不一直使用 test_and_set()？
-            // 因为 test_and_set() 是读写原子操作，会尝试修改标志位。
-            // 多个线程不断执行它，会增加缓存一致性通信压力。
-            // 而 test() 只读取标志位，能够减少不必要的写操作。
-            // 这种设计也叫作 Test-and-Test-and-Set（TTAS）自旋锁。
+        {
+            // 为什么不一直使用 test_and_set()？
+            //  因为 test_and_set() 是读写原子操作，会尝试修改标志位。
+            //  多个线程不断执行它，会增加缓存一致性通信压力。
+            //  而 test() 只读取标志位，能够减少不必要的写操作。
+            //  这种设计也叫作 Test-and-Test-and-Set（TTAS）自旋锁。
             while (m_mutex.test_and_set(std::memory_order_acquire))
             {
                 while (m_mutex.test(std::memory_order_relaxed))
