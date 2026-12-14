@@ -28,7 +28,7 @@ foreach(TEST_SOURCE IN LISTS YTS_TEST_SOURCES)
     # 添加可执行程序
     add_executable("${TEST_NAME}" "${TEST_SOURCE}")
 
-    # pans 的 PUBLIC 依赖会让测试同时继承头文件路径和 pans_options。
+    # 通过 codes 的 PUBLIC 配置继承公共头文件路径，并链接线程依赖。
     target_link_libraries("${TEST_NAME}" PRIVATE codes Threads::Threads)
 
     set_target_properties("${TEST_NAME}" PROPERTIES
@@ -50,3 +50,6 @@ foreach(TEST_SOURCE IN LISTS YTS_TEST_SOURCES)
     add_test(NAME "${TEST_NAME}" COMMAND "${TEST_NAME}")
 
 endforeach()
+
+
+add_subdirectory(inner_test)
