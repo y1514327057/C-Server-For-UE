@@ -18,6 +18,7 @@ namespace codes::detail
     //包含完整信息的日志
     inline constexpr std::size_t FORMATTED_RECORD_INLINE_CAPACITY = 256;
 
+    
 }
 
 #endif

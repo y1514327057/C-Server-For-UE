@@ -10,6 +10,7 @@ namespace codes
 {
     class YTS_API LogLevel final
     {
+    public:
         enum class Level : std::uint8_t
         {
             LOG_LV_DEBUG = 1, // 调试信息
@@ -22,7 +23,7 @@ namespace codes
         // std::string_view name = "DEBUG";通常不需要动态分配内存，适合这里这种返回固定日志名称的场景。
         [[nodiscard]]
         static std::string_view ToString(Level level) noexcept;
-        //因为日志系统通常允许用户通过配置文件设置日志等级。
+        // 因为日志系统通常允许用户通过配置文件设置日志等级。
         [[nodiscard]]
         static Level FromString(std::string_view value) noexcept;
     };
