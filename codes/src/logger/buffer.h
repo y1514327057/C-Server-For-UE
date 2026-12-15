@@ -99,6 +99,7 @@ private:
     std::size_t m_size = 0;
 };
 // 涉及 C++ 的 I/O 流底层机制了。它的作用是：把我们前面实现的 InlineBuffer 接入 C++ 标准输出流体系，让 std::ostream 能够直接向这个自定义缓冲区写入数据
+// 把标准流的写入操作转交给 buffer
 template <std::size_t INLINE_CAPACITY>
 class SmallStreamBuffer final : public std::streambuf
 {

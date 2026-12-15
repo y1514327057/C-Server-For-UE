@@ -1,7 +1,7 @@
 # 这里创建了一个名为 yts_options 的接口库。
 add_library(yts_options INTERFACE)
 
-
+# 	开启更多编译警告
 target_compile_options(yts_options INTERFACE
     $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:
         -Wall

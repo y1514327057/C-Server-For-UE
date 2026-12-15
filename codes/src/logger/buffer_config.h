@@ -10,8 +10,12 @@ namespace codes::detail
     // - 内存大小
     // - 对象占用空间
     // inline constexpr 是为了让这个常量可以直接定义在头文件中，被多个 .cpp 文件包含，同时不会产生重复定义问题。
+    
+    //正文日志
     inline constexpr std::size_t LOG_MESSAGE_INLINE_CAPACITY = 128;
+    //Print正文日志
     inline constexpr std::size_t PRINTF_FORMAT_INLINE_CAPACITY = 128;
+    //包含完整信息的日志
     inline constexpr std::size_t FORMATTED_RECORD_INLINE_CAPACITY = 256;
 
 }

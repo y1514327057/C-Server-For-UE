@@ -208,7 +208,7 @@ int main(int argc, char** argv)
         PrintResult(
             "pthread_spinlock::Spinlock",
             Run([&]() {
-              return BenchmarkMutex<yts::Spinlock>(thread_count);
+              return BenchmarkMutex<codes::Spinlock>(thread_count);
             })
         );
 
