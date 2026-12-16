@@ -3,11 +3,12 @@
 
 #include <chrono>
 #include <cstdint>
-#include <source_location>
+// #include <source_location>
 #include <string_view>
 
 #include "logger/log_level.h"
 #include "logger/log_level.h"
+#include "macros.h"
 
 namespace codes::detail
 {
@@ -42,10 +43,13 @@ namespace codes::detail
         std::string_view m_fileName = "";
 
         // 函数名称。
-        std::string_view m_functionName = "";
+        // std::string_view m_functionName = "";
 
         // 源码位置，在日志调用入口获取后传入。
-        std::source_location m_location{};
+        // std::source_location m_location{};
+
+        // 行号
+        u32 m_line = 0;
     };
 
 } // namespace codes::detail
