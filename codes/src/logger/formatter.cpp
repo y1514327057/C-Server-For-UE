@@ -118,6 +118,7 @@ namespace codes::detail
 
     class DateTimeFormatItem final : public Formatter::FormatItem
     {
+    public:
         explicit DateTimeFormatItem(std::string_view format) : m_format(format.empty() ? DEFAULT_DATE_FORMAT : format)
         {
         }
