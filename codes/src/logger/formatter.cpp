@@ -116,9 +116,9 @@ namespace codes::detail
         }
     };
 
-    class DateTimeFormate final : public Formatter::FormatItem
+    class DateTimeFormatItem final : public Formatter::FormatItem
     {
-        explicit DateTimeFormate(std::string_view format) : m_format(format.empty() ? DEFAULT_DATE_FORMAT : format)
+        explicit DateTimeFormatItem(std::string_view format) : m_format(format.empty() ? DEFAULT_DATE_FORMAT : format)
         {
         }
 
@@ -213,4 +213,218 @@ namespace codes::detail
         // 六个字节并不是用来存储微秒整数，而是用来存储微秒对应的六个字符
         static constexpr std::size_t MICROSECONDS_WIDTH = 6;
     };
+
+    class FileNameFormatItem final : public Formatter::FormatItem
+    {
+    public:
+        void format(const LogRecordView &record,
+                    FormattedRecordBuffer &output) const override
+        {
+            output.append(record.m_fileName);
+        }
+    };
+
+    class LineFormatItem final : public Formatter::FormatItem
+    {
+    public:
+        void format(const LogRecordView &record,
+                    FormattedRecordBuffer &output) const override
+        {
+            AppendInteger(output, record.m_line);
+        }
+    };
+
+    class TabFormatItem final : public Formatter::FormatItem
+    {
+    public:
+        void format(const LogRecordView &,
+                    FormattedRecordBuffer &output) const override
+        {
+            output.append('\t');
+        }
+    };
+
+    class FiberIdFormatItem final : public Formatter::FormatItem
+    {
+    public:
+        void format(const LogRecordView &record,
+                    FormattedRecordBuffer &output) const override
+        {
+            AppendInteger(output, record.m_fiberId);
+        }
+    };
+
+    class ThreadNameFormatItem final : public Formatter::FormatItem
+    {
+    public:
+        void format(const LogRecordView &record,
+                    FormattedRecordBuffer &output) const override
+        {
+            output.append(record.m_threadName);
+        }
+    };
+
+    // 其中 (*) 表示函数指针。FormatItemFactory 是类型名。
+    using FormatItemFactory =
+        std::unique_ptr<Formatter::FormatItem> (*)(std::string_view);
+
+    // 创建两个模板
+    // 创建不需要额外配置的格式化项。
+    template <typename Item>
+    [[nodiscard]]
+    std::unique_ptr<Formatter::FormatItem>
+    CreateSimpleFormatItem(std::string_view)
+    {
+        return std::make_unique<Item>();
+    }
+
+    // 创建需要格式字符串配置的格式化项。
+    template <typename Item>
+    [[nodiscard]]
+    std::unique_ptr<Formatter::FormatItem>
+    CreateConfiguredFormatItem(std::string_view format)
+    {
+        return std::make_unique<Item>(format);
+    }
+
+    // 示例格式：
+    // "%d%T%t%T%F%T%N%T[%p]%T%f:%l%T%m%n"
+
+    [[nodiscard]]
+    const std::unordered_map<char, FormatItemFactory> &GetFormatItemFactories()
+    {
+        static const std::unordered_map<char, FormatItemFactory>
+            FORMAT_ITEM_FACTORIES{
+                {'m', &CreateSimpleFormatItem<MessageFormatItem>},      // 日志正文
+                {'p', &CreateSimpleFormatItem<LevelFormatItem>},        // 日志等级
+                {'r', &CreateSimpleFormatItem<ElapsedFormatItem>},      // 经过的毫秒数
+                {'c', &CreateSimpleFormatItem<LoggerNameFormatItem>},   // 日志器名称
+                {'t', &CreateSimpleFormatItem<ThreadIdFormatItem>},     // 线程 ID
+                {'n', &CreateSimpleFormatItem<NewLineFormatItem>},      // 换行
+                {'d', &CreateConfiguredFormatItem<DateTimeFormatItem>}, // 日期时间
+                {'u', &CreateSimpleFormatItem<MicrosecondsFormatItem>}, // 秒内微秒数
+                {'f', &CreateSimpleFormatItem<FileNameFormatItem>},     // 文件名
+                {'l', &CreateSimpleFormatItem<LineFormatItem>},         // 行号
+                {'T', &CreateSimpleFormatItem<TabFormatItem>},          // 制表符
+                {'F', &CreateSimpleFormatItem<FiberIdFormatItem>},      // 协程 ID
+                {'N', &CreateSimpleFormatItem<ThreadNameFormatItem>}    // 线程名称
+        };
+
+        return FORMAT_ITEM_FACTORIES;
+    }
+
+    [[nodiscard]]
+    std::unique_ptr<Formatter::FormatItem>
+    CreateFormatItem(char directive, std::string_view format)
+    {
+        const auto &factories = GetFormatItemFactories();
+
+        const auto it = factories.find(directive);
+
+        ASSERT_RETVAL2(
+            it != factories.end(),
+            nullptr,
+            "unknown logger format directive: " << directive);
+
+        return it->second(format);
+    }
+
+    // 示例格式：
+    // %d{%Y-%m-%d %H:%M:%S}.%u%Tthread=%t%Tfiber=%F%T[%p]%T%f:%l%T%m%n
+
+    void Formatter::addLiteral(std::string &literal)
+    {
+        if (literal.empty())
+        {
+            return;
+        }
+
+        m_items.push_back(
+            std::make_unique<LiteralFormatItem>(std::move(literal)));
+        // 为什么已经 std::move 了，还要 clear()？
+        // 因为 C++ 只保证被移动后的 std::string 仍然有效，但其具体内容处于有效但未指定的状态。
+        //     不能依赖它一定变成空字符串。
+        literal.clear();
+    }
+
+    // 示例：
+    // %d{%Y-%m-%d %H:%M:%S}.%u%Tthread=%t%Tfiber=%F%T[%p]%T%f:%l%T%m%n
+
+    int Formatter::parse()
+    {
+        std::string literal;
+
+        for (std::size_t index = 0; index < m_pattern.size(); ++index)
+        {
+            // 普通字符先累计起来。
+            if (m_pattern[index] != '%')
+            {
+                literal.push_back(m_pattern[index]);
+                continue;
+            }
+
+            // '%' 后面必须还有一个字符。
+            // 防止尾部 name=%
+            ASSERT_RETVAL2(
+                index + 1 < m_pattern.size(),
+                -1,
+                "logger format pattern ends with an incomplete directive");
+
+            const char directive = m_pattern[++index];
+
+            // "%%" 表示普通字符 '%'。
+            if (directive == '%')
+            {
+                literal.push_back('%');
+                continue;
+            }
+
+            // 遇到格式标记，先保存之前累计的普通文本。
+            addLiteral(literal);
+
+            std::string_view item_format;
+
+            // 解析可选的 "{配置内容}"。
+            if (index + 1 < m_pattern.size() &&
+                m_pattern[index + 1] == '{')
+            {
+                // 字符串.find(要找的字符, 从哪个下标开始找);
+                const std::size_t closing_brace =
+                    m_pattern.find('}', index + 2);
+
+                ASSERT_RETVAL2(
+                    closing_brace != std::string::npos &&
+                        closing_brace != index + 2,
+                    -2,
+                    "missing a closing brace or empty format");
+                // substr(开始下标, 提取多少个字符);
+                // 它不会重新创建或复制这 8 个字符，而是记录这段字符的起始地址和长度。
+                item_format = std::string_view(m_pattern).substr(
+                    index + 2,
+                    closing_brace - index - 2);
+
+                index = closing_brace;
+            }
+
+            // 单独的 "%d" 使用默认日期格式。
+            if (directive == 'd' && item_format.empty())
+            {
+                item_format = DEFAULT_DATE_FORMAT;
+            }
+
+            auto item = CreateFormatItem(directive, item_format);
+
+            ASSERT_RETVAL2(
+                item != nullptr,
+                -3,
+                "failed to create format item: " << directive);
+
+            m_items.push_back(std::move(item));
+        }
+
+        // 保存格式字符串末尾剩下的普通文本。
+        addLiteral(literal);
+
+        return 0;
+    }
 } // namespace codes::detail
